@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>House Cup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#070A12;
+    --panel:#101627;
+    --rule:#212B44;
+    --text:#E8EBF3;
+    --muted:#79859F;
+    --amber:#F0B429;
+    --violet:#8E7BFF;
+    --signal:#43D6A8;
+    --alarm:#FF6B6B;
+
+    --gryffindor:#C0392B;
+    --gryffindor-2:#E8A33D;
+    --ravenclaw:#2C5AA8;
+    --ravenclaw-2:#9CB4D8;
+    --hufflepuff:#D4A017;
+    --hufflepuff-2:#3A3226;
+    --slytherin:#1E7A5A;
+    --slytherin-2:#A8B5B0;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{height:100%;margin:0;}
+
+  body{
+    background:
+      radial-gradient(1200px 700px at 50% -18%, #1A2138 0%, transparent 62%),
+      radial-gradient(900px 500px at 88% 112%, #191436 0%, transparent 56%),
+      var(--ink);
+    color:var(--text);
+    font-family:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+    overflow:hidden;
+  }
+
+  .board{
+    height:100%;
+    display:flex;
+    flex-direction:column;
+    padding:clamp(14px,1.8vh,24px) clamp(16px,2.4vw,44px);
+    gap:clamp(10px,1.6vh,22px);
+  }
+
+  /* ---------------- header ---------------- */
+  .top{
+    display:flex;
+    align-items:center;
+    gap:18px;
+    flex-wrap:wrap;
+    padding-bottom:clamp(8px,1.2vh,14px);
+    border-bottom:1px solid var(--rule);
+  }
+  .wordmark{
+    font-family:"Instrument Serif", Georgia, serif;
+    font-size:clamp(24px,2.9vw,40px);
+    line-height:1;
+    letter-spacing:.005em;
+  }
+  .season{
+    font-size:11px;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  .top .gap{flex:1;}
+
+  .mic{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-size:12px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--muted);
+    border:1px solid var(--rule);
+    border-radius:999px;
+    padding:6px 14px 6px 10px;
+    white-space:nowrap;
+  }
+  .dot{
+    width:9px;height:9px;border-radius:50%;
+    background:var(--muted);
+    flex:none;
+    transition:background-color .15s, transform .1s;
+  }
+  .mic[data-mic="live"] .dot{background:var(--signal);}
+  .mic[data-mic="armed"]{color:var(--amber);border-color:var(--amber);}
+  .mic[data-mic="armed"] .dot{background:var(--amber);}
+  .mic[data-mic="down"]{color:var(--alarm);border-color:var(--alarm);}
+  .mic[data-mic="down"] .dot{background:var(--alarm);}
+
+  /* ---------------- houses ---------------- */
+  .houses{
+    flex:1;
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:clamp(10px,1.4vw,22px);
+    min-height:0;
+  }
+
+  .house{
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    border:1px solid var(--rule);
+    border-radius:4px;
+    background:var(--panel);
+    overflow:hidden;
+    min-height:0;
+    transition:border-color .3s, box-shadow .3s;
+  }
+  .house .fill{
+    position:absolute;
+    left:0;right:0;bottom:0;
+    height:0%;
+    background:linear-gradient(180deg, color-mix(in srgb, var(--hc) 34%, transparent) 0%, color-mix(in srgb, var(--hc) 74%, transparent) 100%);
+    border-top:2px solid var(--hc);
+    transition:height .85s cubic-bezier(.22,.9,.28,1);
+  }
+  .house .body{
+    position:relative;
+    z-index:1;
+    display:flex;
+    flex-direction:column;
+    height:100%;
+    padding:clamp(14px,2vh,26px) clamp(12px,1.4vw,22px);
+    gap:6px;
+  }
+  .house .sigil{font-size:clamp(28px,3.4vw,52px);line-height:1;}
+  .house .name{
+    font-family:"Instrument Serif", Georgia, serif;
+    font-size:clamp(19px,2.1vw,32px);
+    line-height:1.05;
+    letter-spacing:.005em;
+  }
+  .house .rank{
+    font-size:11px;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  .house .grow{flex:1;min-height:8px;}
+  .house .score{
+    font-family:"Instrument Serif", Georgia, serif;
+    font-size:clamp(48px,7.4vw,116px);
+    line-height:.9;
+    font-variant-numeric:tabular-nums;
+    letter-spacing:-.02em;
+  }
+  .house .unit{
+    font-size:11px;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+
+  .house.leading{border-color:var(--hc);box-shadow:0 0 0 1px var(--hc) inset;}
+  .house.leading .rank{color:var(--hc);}
+
+  .house.pulse{animation:pulse .7s ease;}
+  @keyframes pulse{
+    0%{transform:translateY(0);}
+    28%{transform:translateY(-9px);}
+    100%{transform:translateY(0);}
+  }
+
+  .delta{
+    position:absolute;
+    top:clamp(12px,1.8vh,22px);
+    right:clamp(12px,1.4vw,22px);
+    z-index:2;
+    font-family:"Instrument Serif", Georgia, serif;
+    font-size:clamp(28px,3.6vw,56px);
+    line-height:1;
+    opacity:0;
+    pointer-events:none;
+  }
+  .delta.up{color:var(--signal);}
+  .delta.down{color:var(--alarm);}
+  .delta.play{animation:rise 1.9s ease-out;}
+  @keyframes rise{
+    0%{opacity:0;transform:translateY(14px);}
+    16%{opacity:1;transform:translateY(0);}
+    72%{opacity:1;transform:translateY(-6px);}
+    100%{opacity:0;transform:translateY(-22px);}
+  }
+
+  /* ---------------- ticker ---------------- */
+  .ticker{
+    display:flex;
+    align-items:center;
+    gap:clamp(14px,2vw,32px);
+    border-top:1px solid var(--rule);
+    padding-top:clamp(8px,1.2vh,14px);
+    font-size:13px;
+    color:var(--muted);
+    min-height:34px;
+    overflow:hidden;
+  }
+  .ticker .item{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .ticker .item b{color:var(--text);font-weight:500;}
+  .ticker .item .pos{color:var(--signal);}
+  .ticker .item .neg{color:var(--alarm);}
+  .ticker .keys{margin-left:auto;white-space:nowrap;font-size:11px;letter-spacing:.1em;text-transform:uppercase;}
+
+  /* ---------------- heard banner ---------------- */
+  .heard{
+    position:fixed;
+    left:50%;bottom:76px;
+    transform:translateX(-50%) translateY(20px);
+    z-index:40;
+    background:var(--panel);
+    border:1px solid var(--rule);
+    border-radius:4px;
+    padding:14px 20px;
+    display:flex;
+    align-items:center;
+    gap:18px;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .2s, transform .2s;
+    max-width:min(760px,92vw);
+  }
+  .heard.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto;}
+  .heard .said{font-style:italic;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .heard .result{font-weight:600;white-space:nowrap;}
+  .heard .result.bad{color:var(--alarm);}
+  .undo{
+    background:none;
+    border:1px solid var(--amber);
+    color:var(--amber);
+    font-family:inherit;
+    font-size:11px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    padding:6px 12px;
+    border-radius:3px;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .undo:hover{background:color-mix(in srgb, var(--amber) 16%, transparent);}
+  .undo:focus-visible{outline:2px solid var(--violet);outline-offset:2px;}
+
+  /* ---------------- admin drawer ---------------- */
+  .drawer{
+    position:fixed;
+    top:0;right:0;bottom:0;
+    width:min(500px,94vw);
+    z-index:60;
+    background:var(--panel);
+    border-left:1px solid var(--rule);
+    transform:translateX(100%);
+    transition:transform .26s cubic-bezier(.3,.9,.3,1);
+    display:flex;
+    flex-direction:column;
+    padding:22px;
+    gap:18px;
+  }
+  .drawer.open{transform:translateX(0);}
+  .drawer h2{
+    font-family:"Instrument Serif",Georgia,serif;
+    font-size:26px;
+    margin:0;
+    font-weight:400;
+  }
+  .drawer .head{display:flex;align-items:center;gap:12px;}
+  .drawer .head .gap{flex:1;}
+
+  .adjust{
+    display:grid;
+    grid-template-columns:1fr auto auto auto auto;
+    gap:7px;
+    align-items:center;
+    font-size:13px;
+  }
+  .adjust .label{display:flex;align-items:center;gap:8px;}
+  .adjust .swatch{width:9px;height:9px;border-radius:2px;flex:none;}
+
+  .btn{
+    background:none;
+    border:1px solid var(--rule);
+    color:var(--text);
+    font-family:inherit;
+    font-size:12px;
+    padding:6px 10px;
+    border-radius:3px;
+    cursor:pointer;
+    font-variant-numeric:tabular-nums;
+  }
+  .btn:hover{border-color:var(--muted);background:rgba(255,255,255,.04);}
+  .btn:focus-visible{outline:2px solid var(--violet);outline-offset:2px;}
+  .btn.quiet{color:var(--muted);font-size:11px;letter-spacing:.1em;text-transform:uppercase;}
+  .btn.danger:hover{border-color:var(--alarm);color:var(--alarm);}
+
+  .reasonbox{
+    width:100%;
+    background:var(--ink);
+    border:1px solid var(--rule);
+    color:var(--text);
+    font-family:inherit;
+    font-size:13px;
+    padding:9px 11px;
+    border-radius:3px;
+  }
+  .reasonbox:focus{outline:2px solid var(--violet);outline-offset:1px;}
+
+  .hist{
+    flex:1;
+    overflow-y:auto;
+    margin:0;padding:0;
+    list-style:none;
+    border-top:1px solid var(--rule);
+  }
+  .hist li{
+    display:grid;
+    grid-template-columns:44px 1fr auto auto;
+    gap:10px;
+    align-items:baseline;
+    padding:9px 0;
+    border-bottom:1px dotted var(--rule);
+    font-size:13px;
+  }
+  .hist time{color:var(--muted);font-variant-numeric:tabular-nums;font-size:12px;}
+  .hist .who{color:var(--muted);font-size:12px;}
+  .hist .pts{font-variant-numeric:tabular-nums;font-weight:600;}
+  .hist .pts.pos{color:var(--signal);}
+  .hist .pts.neg{color:var(--alarm);}
+  .hist .kill{
+    background:none;border:none;color:var(--muted);
+    cursor:pointer;font-family:inherit;font-size:14px;padding:0 4px;
+  }
+  .hist .kill:hover{color:var(--alarm);}
+  .hist .none{color:var(--muted);padding:16px 0;display:block;}
+
+  .scrim{
+    position:fixed;inset:0;z-index:50;
+    background:rgba(4,6,12,.6);
+    opacity:0;pointer-events:none;
+    transition:opacity .26s;
+  }
+  .scrim.open{opacity:1;pointer-events:auto;}
+
+  .warn{
+    position:fixed;left:50%;top:16px;transform:translateX(-50%);
+    z-index:70;
+    border:1px solid var(--alarm);
+    background:var(--panel);
+    color:var(--text);
+    border-radius:4px;
+    padding:12px 18px;
+    font-size:13px;
+    max-width:min(680px,92vw);
+    display:none;
+  }
+  .warn.show{display:block;}
+  .warn code{color:var(--amber);}
+
+  @media (max-width:820px){
+    .houses{grid-template-columns:repeat(2,1fr);}
+    body{overflow:auto;}
+    .board{height:auto;min-height:100%;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .house .fill{transition:none;}
+    .house.pulse{animation:none;}
+    .delta.play{animation:none;opacity:1;}
+  }
+</style>
+</head>
+<body>
+
+<div class="warn" id="warn"></div>
+
+<div class="board">
+
+  <header class="top">
+    <span class="wordmark">House&nbsp;Cup</span>
+    <span class="season" id="season">—</span>
+    <span class="gap"></span>
+    <div class="mic" id="mic" data-mic="down">
+      <span class="dot"></span>
+      <span id="micLabel">starting</span>
+    </div>
+  </header>
+
+  <main class="houses" id="houses"></main>
+
+  <div class="ticker" id="ticker">
+    <span class="item" id="tick1">No points awarded yet.</span>
+    <span class="keys">A — admin&nbsp;&nbsp;·&nbsp;&nbsp;F — fullscreen&nbsp;&nbsp;·&nbsp;&nbsp;U — undo</span>
+  </div>
+</div>
+
+<div class="heard" id="heard">
+  <span class="result" id="heardResult"></span>
+  <span class="said" id="heardSaid"></span>
+  <button class="undo" id="undoBtn" type="button">Undo</button>
+</div>
+
+<div class="scrim" id="scrim"></div>
+
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="head">
+    <h2>Admin</h2>
+    <span class="gap"></span>
+    <button class="btn quiet" id="closeDrawer" type="button">Close</button>
+  </div>
+
+  <input class="reasonbox" id="reason" type="text" placeholder="Reason for the next manual award (optional)" autocomplete="off">
+
+  <div class="adjust" id="adjust"></div>
+
+  <div class="head">
+    <span class="season">History</span>
+    <span class="gap"></span>
+    <button class="btn quiet" id="exportBtn" type="button">Export CSV</button>
+    <button class="btn quiet danger" id="resetBtn" type="button">Reset season</button>
+  </div>
+
+  <ul class="hist" id="hist"></ul>
+</aside>
+
+<script>
+(function(){
+  "use strict";
+
+  /* =========================================================
+     Houses
+     ========================================================= */
+  const HOUSES = [
+    { id:'gryffindor', name:'Gryffindor', sigil:'🦁', color:'var(--gryffindor)',
+      keys:['gryffindor','griffindor','grifindor','gryffindore','griffin door','gryffin door','griffindoor','griffin dor','gryffin','griffin'] },
+    { id:'ravenclaw', name:'Ravenclaw', sigil:'🦅', color:'var(--ravenclaw)',
+      keys:['ravenclaw','raven claw','ravensclaw','ravin claw','raven clause','ravenclaws','raven'] },
+    { id:'hufflepuff', name:'Hufflepuff', sigil:'🦡', color:'var(--hufflepuff)',
+      keys:['hufflepuff','huffle puff','hufflepuf','huffel puff','half a puff','hufflepuffs','huffle'] },
+    { id:'slytherin', name:'Slytherin', sigil:'🐍', color:'var(--slytherin)',
+      keys:['slytherin','slitherin','slither in','slytherine','slitherine','sly the rin','slytherins','slither'] }
+  ];
+  const byId = {};
+  HOUSES.forEach(h => byId[h.id] = h);
+
+  const MAX_PER_COMMAND = 100;   // above this, assume the number was misheard
+  const UNDO_MS = 15000;
+  const STORE = 'housecup.v1';
+
+  /* =========================================================
+     Storage — an append-only ledger, not four numbers
+     ========================================================= */
+  let events = [];
+  let seasonStart = Date.now();
+
+  function load(){
+    try{
+      const raw = localStorage.getItem(STORE);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed.events)) events = parsed.events;
+      if (parsed.seasonStart) seasonStart = parsed.seasonStart;
+    }catch(e){}
+  }
+
+  function save(){
+    try{
+      localStorage.setItem(STORE, JSON.stringify({ events, seasonStart }));
+    }catch(e){
+      showWarn('Could not save. If this page was opened as a file, serve it from localhost instead — the browser will not keep data on file:// pages.');
+    }
+  }
+
+  function totals(){
+    const t = {};
+    HOUSES.forEach(h => t[h.id] = 0);
+    events.forEach(e => { if (t[e.house] !== undefined) t[e.house] += e.points; });
+    return t;
+  }
+
+  /* =========================================================
+     Build the board
+     ========================================================= */
+  const cards = {};
+  const housesEl = document.getElementById('houses');
+
+  HOUSES.forEach(h => {
+    const card = document.createElement('section');
+    card.className = 'house';
+    card.style.setProperty('--hc', h.color);
+    card.innerHTML =
+      '<div class="fill"></div>' +
+      '<div class="delta"></div>' +
+      '<div class="body">' +
+        '<div class="sigil">' + h.sigil + '</div>' +
+        '<div class="name">' + h.name + '</div>' +
+        '<div class="rank"></div>' +
+        '<div class="grow"></div>' +
+        '<div class="score">0</div>' +
+        '<div class="unit">points</div>' +
+      '</div>';
+    housesEl.appendChild(card);
+    cards[h.id] = {
+      root: card,
+      fill: card.querySelector('.fill'),
+      delta: card.querySelector('.delta'),
+      score: card.querySelector('.score'),
+      rank: card.querySelector('.rank'),
+      shown: 0
+    };
+  });
+
+  function countTo(node, from, to){
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+      node.textContent = to; return;
+    }
+    const dur = 620, t0 = performance.now();
+    (function step(now){
+      const p = Math.min(1, (now - t0) / dur);
+      const eased = 1 - Math.pow(1 - p, 3);
+      node.textContent = Math.round(from + (to - from) * eased);
+      if (p < 1) requestAnimationFrame(step);
+    })(t0);
+  }
+
+  function render(){
+    const t = totals();
+    const vals = HOUSES.map(h => t[h.id]);
+    const top = Math.max.apply(null, vals);
+    const floor = Math.min(0, Math.min.apply(null, vals));
+    const span = Math.max(1, top - floor);
+
+    const ranked = HOUSES.slice().sort((a,b) => t[b.id] - t[a.id]);
+
+    HOUSES.forEach(h => {
+      const c = cards[h.id];
+      const v = t[h.id];
+      if (v !== c.shown){ countTo(c.score, c.shown, v); c.shown = v; }
+      c.fill.style.height = Math.max(0, ((v - floor) / span) * 88) + '%';
+
+      const place = ranked.indexOf(h);
+      const tied = place > 0 && t[ranked[place-1].id] === v;
+      const isTop = v === top && top !== 0;
+      c.rank.textContent = isTop ? (ranked.filter(x => t[x.id] === top).length > 1 ? 'Tied for the lead' : 'Leading')
+                                 : (tied ? 'Tied · ' + ordinal(place+1) : ordinal(place+1));
+      c.root.classList.toggle('leading', isTop);
+    });
+
+    renderTicker();
+    renderHistory();
+    renderSeason();
+  }
+
+  function ordinal(n){
+    return n + (['th','st','nd','rd'][(n%100-20)%10] || ['th','st','nd','rd'][n%100] || 'th');
+  }
+
+  function renderSeason(){
+    const d = new Date(seasonStart);
+    const total = events.length;
+    document.getElementById('season').textContent =
+      'season since ' + d.toLocaleDateString(undefined,{month:'short',day:'numeric'}) +
+      ' · ' + total + (total === 1 ? ' award' : ' awards');
+  }
+
+  function renderTicker(){
+    const last = events[events.length - 1];
+    const node = document.getElementById('tick1');
+    if (!last){ node.textContent = 'No points awarded yet. Say “Jarvis, two points to Gryffindor.”'; return; }
+    const h = byId[last.house];
+    const sign = last.points > 0 ? '+' : '−';
+    node.innerHTML = h.sigil + ' <b>' + h.name + '</b> ' +
+      '<span class="' + (last.points > 0 ? 'pos' : 'neg') + '">' + sign + Math.abs(last.points) + '</span>' +
+      (last.reason ? ' — ' + escapeHtml(last.reason) : '') +
+      ' <span style="opacity:.6">· ' + timeAgo(last.ts) + '</span>';
+  }
+
+  function timeAgo(ts){
+    const s = Math.floor((Date.now() - ts)/1000);
+    if (s < 60) return 'just now';
+    if (s < 3600) return Math.floor(s/60) + 'm ago';
+    if (s < 86400) return Math.floor(s/3600) + 'h ago';
+    return Math.floor(s/86400) + 'd ago';
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  /* =========================================================
+     Awarding
+     ========================================================= */
+  let lastEventId = null;
+  let undoTimer = null;
+
+  function award(houseId, points, reason, source, said){
+    const ev = {
+      id: 'e' + Date.now() + Math.random().toString(36).slice(2,7),
+      ts: Date.now(),
+      house: houseId,
+      points: points,
+      reason: reason || null,
+      source: source
+    };
+    events.push(ev);
+    save();
+
+    const c = cards[houseId];
+    c.delta.textContent = (points > 0 ? '+' : '−') + Math.abs(points);
+    c.delta.className = 'delta ' + (points > 0 ? 'up' : 'down');
+    void c.delta.offsetWidth;
+    c.delta.classList.add('play');
+    c.root.classList.remove('pulse');
+    void c.root.offsetWidth;
+    c.root.classList.add('pulse');
+
+    chime(points > 0 ? 1318 : 392, points > 0 ? 0.26 : 0.2);
+    render();
+
+    lastEventId = ev.id;
+    const h = byId[houseId];
+    showHeard(
+      h.sigil + ' ' + h.name + ' ' + (points > 0 ? '+' : '−') + Math.abs(points),
+      said || (reason || ''),
+      false
+    );
+    return ev;
+  }
+
+  function undoLast(){
+    if (!lastEventId) return;
+    const i = events.findIndex(e => e.id === lastEventId);
+    if (i === -1) return;
+    events.splice(i, 1);
+    lastEventId = null;
+    save();
+    render();
+    hideHeard();
+    chime(300, 0.16);
+  }
+
+  function removeEvent(id){
+    const i = events.findIndex(e => e.id === id);
+    if (i === -1) return;
+    events.splice(i, 1);
+    if (lastEventId === id) lastEventId = null;
+    save();
+    render();
+  }
+
+  /* =========================================================
+     Heard banner
+     ========================================================= */
+  const heardEl = document.getElementById('heard');
+  const heardResult = document.getElementById('heardResult');
+  const heardSaid = document.getElementById('heardSaid');
+  const undoBtn = document.getElementById('undoBtn');
+
+  function showHeard(result, said, isBad){
+    heardResult.textContent = result;
+    heardResult.className = 'result' + (isBad ? ' bad' : '');
+    heardSaid.textContent = said ? '“' + said + '”' : '';
+    undoBtn.style.display = isBad ? 'none' : '';
+    heardEl.classList.add('show');
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(hideHeard, isBad ? 6000 : UNDO_MS);
+  }
+  function hideHeard(){
+    heardEl.classList.remove('show');
+    lastEventId = null;
+  }
+  undoBtn.addEventListener('click', undoLast);
+
+  /* =========================================================
+     Sound
+     ========================================================= */
+  let audioCtx = null;
+  function chime(freq, dur){
+    try{
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      o.frequency.exponentialRampToValueAtTime(freq * 1.32, audioCtx.currentTime + dur * 0.7);
+      g.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.13, audioCtx.currentTime + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + dur + 0.03);
+    }catch(e){}
+  }
+
+  /* =========================================================
+     Parsing
+     ========================================================= */
+  const ONES = {zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,
+    eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19};
+  const TENS = {twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
+  const NEGATIVE = /\b(take|takes|took|remove|removes|deduct|deducts|subtract|minus|lose|loses|lost|docked|dock|penali[sz]e|penalty)\b/;
+
+  function norm(s){
+    return (' ' + s + ' ').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ');
+  }
+
+  const WAKE = ['jarvis','jarvice','jervis','jarviss','jar vis','javis','charvis','garvis'];
+
+  function findWake(text){
+    let best = -1, end = 0;
+    WAKE.forEach(v => {
+      const i = text.lastIndexOf(v);
+      if (i > best){ best = i; end = i + v.length; }
+    });
+    return best === -1 ? null : { index:best, end:end };
+  }
+
+  function findHouse(text){
+    for (const h of HOUSES) for (const k of h.keys) if (text.indexOf(k) !== -1) return h;
+    return null;
+  }
+
+  function findPoints(text){
+    const d = text.match(/\b(\d{1,4})\b/);
+    if (d) return parseInt(d[1],10);
+    const w = text.split(' ');
+    for (let i=0;i<w.length;i++){
+      if (TENS[w[i]] !== undefined){
+        const nx = w[i+1];
+        return TENS[w[i]] + (ONES[nx] !== undefined && ONES[nx] < 10 ? ONES[nx] : 0);
+      }
+      if (ONES[w[i]] !== undefined) return ONES[w[i]];
+      if ((w[i]==='a'||w[i]==='an') && w[i+1] && w[i+1].indexOf('point')===0) return 1;
+    }
+    const homo = text.match(/\b(to|too|for|fore)\s+points?\b/);
+    if (homo) return /^(to|too)$/.test(homo[1]) ? 2 : 4;
+    return null;
+  }
+
+  function findReason(text){
+    const m = text.match(/\bfor\s+(?!\d)(?!points?\b)([a-z][a-z0-9 ]{4,})$/);
+    if (!m) return null;
+    const r = m[1].trim();
+    if (ONES[r.split(' ')[0]] !== undefined || TENS[r.split(' ')[0]] !== undefined) return null;
+    return r.charAt(0).toUpperCase() + r.slice(1);
+  }
+
+  function parseCommand(text){
+    const house = findHouse(text);
+    if (!house) return null;
+    const pts = findPoints(text);
+    if (pts === null || pts === 0) return null;
+    return {
+      house: house,
+      points: pts * (NEGATIVE.test(text) ? -1 : 1),
+      magnitude: pts,
+      reason: findReason(text)
+    };
+  }
+
+  /* =========================================================
+     Speech
+     ========================================================= */
+  const micEl = document.getElementById('mic');
+  const micLabel = document.getElementById('micLabel');
+
+  let buffer = '', armed = false, armedAt = 0, lastFire = 0, lastSpeech = 0;
+  let running = false, recog = null;
+
+  function setMic(mode, label){
+    micEl.dataset.mic = mode;
+    micLabel.textContent = label;
+  }
+
+  function onTranscript(text, isFinal){
+    const n = norm(text).trim();
+    if (!n) return;
+    lastSpeech = Date.now();
+
+    const scan = (buffer + ' ' + n).trim();
+    if (isFinal) buffer = scan.slice(-300);
+
+    const wake = findWake(scan);
+    let tail;
+
+    if (wake){
+      if (!armed){
+        armed = true; armedAt = Date.now();
+        chime(880, 0.1);
+        setMic('armed','go ahead');
+      }
+      tail = scan.slice(wake.end);
+    } else if (armed){
+      tail = scan;
+    } else {
+      return;
+    }
+
+    if (Date.now() - lastFire < 2200) return;
+
+    const cmd = parseCommand(tail);
+    if (!cmd) return;
+
+    lastFire = Date.now();
+    armed = false;
+    buffer = '';
+    setMic('live','listening');
+
+    if (cmd.magnitude > MAX_PER_COMMAND){
+      chime(220, 0.3);
+      showHeard('Ignored — ' + cmd.magnitude + ' points looks misheard', text.trim(), true);
+      return;
+    }
+
+    award(cmd.house.id, cmd.points, cmd.reason, 'voice', text.trim());
+  }
+
+  function startSpeech(){
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR){
+      setMic('down','no speech support');
+      showWarn('This browser has no speech recognition. Open the page in desktop Chrome. Manual awards still work — press A.');
+      return;
+    }
+    recog = new SR();
+    recog.continuous = true;
+    recog.interimResults = true;
+    recog.lang = 'en-US';
+
+    recog.onstart = function(){ running = true; setMic('live','listening'); };
+
+    recog.onresult = function(ev){
+      for (let i = ev.resultIndex; i < ev.results.length; i++){
+        onTranscript(ev.results[i][0].transcript, ev.results[i].isFinal);
+      }
+    };
+
+    recog.onerror = function(ev){
+      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed'){
+        running = false;
+        setMic('down','mic blocked');
+        showWarn('Chrome blocked the microphone. Click the icon at the left of the address bar, set Microphone to Allow, then reload.');
+      } else if (ev.error === 'network'){
+        setMic('down','offline');
+      }
+    };
+
+    recog.onend = function(){
+      if (!running) return;
+      setTimeout(function(){ try{ recog.start(); }catch(e){} }, 300);
+    };
+
+    try{ recog.start(); }catch(e){ setMic('down','could not start'); }
+  }
+
+  setInterval(function(){
+    if (armed && Date.now() - armedAt > 9000){
+      armed = false; buffer = '';
+      if (running) setMic('live','listening');
+    }
+    if (buffer && Date.now() - lastSpeech > 12000) buffer = '';
+    renderTicker();
+  }, 1000);
+
+  /* =========================================================
+     Admin drawer
+     ========================================================= */
+  const drawer = document.getElementById('drawer');
+  const scrim = document.getElementById('scrim');
+  const reasonInput = document.getElementById('reason');
+
+  function openDrawer(open){
+    drawer.classList.toggle('open', open);
+    scrim.classList.toggle('open', open);
+    drawer.setAttribute('aria-hidden', open ? 'false' : 'true');
+    if (open) reasonInput.focus();
+  }
+  document.getElementById('closeDrawer').addEventListener('click', () => openDrawer(false));
+  scrim.addEventListener('click', () => openDrawer(false));
+
+  const adjustEl = document.getElementById('adjust');
+  HOUSES.forEach(h => {
+    const label = document.createElement('div');
+    label.className = 'label';
+    label.innerHTML = '<span class="swatch" style="background:' + h.color + '"></span>' + h.sigil + ' ' + h.name;
+    adjustEl.appendChild(label);
+    [-5,-1,1,5].forEach(n => {
+      const b = document.createElement('button');
+      b.className = 'btn';
+      b.type = 'button';
+      b.textContent = (n > 0 ? '+' : '−') + Math.abs(n);
+      b.addEventListener('click', function(){
+        const r = reasonInput.value.trim();
+        award(h.id, n, r || null, 'manual', null);
+        reasonInput.value = '';
+      });
+      adjustEl.appendChild(b);
+    });
+  });
+
+  const histEl = document.getElementById('hist');
+  function renderHistory(){
+    histEl.innerHTML = '';
+    if (!events.length){
+      histEl.innerHTML = '<li><span class="none">Nothing yet this season.</span></li>';
+      return;
+    }
+    events.slice().reverse().slice(0, 200).forEach(e => {
+      const h = byId[e.house];
+      const li = document.createElement('li');
+      const d = new Date(e.ts);
+      li.innerHTML =
+        '<time>' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0') + '</time>' +
+        '<div>' + h.sigil + ' ' + h.name +
+          (e.reason ? '<div class="who">' + escapeHtml(e.reason) + '</div>' : '') +
+          '<div class="who">' + e.source + ' · ' + d.toLocaleDateString(undefined,{month:'short',day:'numeric'}) + '</div>' +
+        '</div>' +
+        '<span class="pts ' + (e.points > 0 ? 'pos' : 'neg') + '">' + (e.points > 0 ? '+' : '−') + Math.abs(e.points) + '</span>';
+      const kill = document.createElement('button');
+      kill.className = 'kill';
+      kill.type = 'button';
+      kill.textContent = '×';
+      kill.title = 'Remove this award';
+      kill.addEventListener('click', function(){ removeEvent(e.id); });
+      li.appendChild(kill);
+      histEl.appendChild(li);
+    });
+  }
+
+  document.getElementById('exportBtn').addEventListener('click', function(){
+    const rows = [['timestamp','house','points','reason','source']];
+    events.forEach(e => rows.push([
+      new Date(e.ts).toISOString(),
+      byId[e.house].name,
+      e.points,
+      (e.reason || '').replace(/"/g,'""'),
+      e.source
+    ]));
+    const csv = rows.map(r => r.map(c => '"' + c + '"').join(',')).join('\n');
+    const url = URL.createObjectURL(new Blob([csv], {type:'text/csv'}));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'house-cup-' + new Date().toISOString().slice(0,10) + '.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', function(){
+    if (!confirm('Clear all ' + events.length + ' awards and start a new season? Export the CSV first if you want to keep it.')) return;
+    events = [];
+    seasonStart = Date.now();
+    lastEventId = null;
+    save();
+    render();
+  });
+
+  /* =========================================================
+     Keys
+     ========================================================= */
+  document.addEventListener('keydown', function(ev){
+    if (ev.target.tagName === 'INPUT') {
+      if (ev.key === 'Escape') { ev.target.blur(); openDrawer(false); }
+      return;
+    }
+    const k = ev.key.toLowerCase();
+    if (k === 'a'){ openDrawer(!drawer.classList.contains('open')); }
+    else if (k === 'u'){ undoLast(); }
+    else if (k === 'escape'){ openDrawer(false); }
+    else if (k === 'f'){
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen();
+    }
+  });
+
+  function showWarn(msg){
+    const w = document.getElementById('warn');
+    w.innerHTML = msg;
+    w.classList.add('show');
+  }
+
+  /* =========================================================
+     Boot
+     ========================================================= */
+  load();
+  render();
+
+  if (!window.isSecureContext){
+    showWarn('Serve this page from <code>http://localhost</code> — opening it as a file blocks the microphone and will not save scores.');
+    setMic('down','not secure');
+  } else {
+    startSpeech();
+  }
+
+})();
+</script>
+</body>
+</html>
